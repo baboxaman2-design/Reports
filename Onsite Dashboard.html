@@ -1,0 +1,552 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Onsite Dashboard</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap">
+<style>
+/* Layout: control strip on top, KPI row, two wide charts, ranked breakdowns, summary tables, raw data table. */
+:root{
+  --bg:#f3f5f8; --surface:#ffffff; --fg:#17212b; --muted:#5b6978; --line:#dde3ea; --soft:#eaeff5;
+  --accent:#1f5fbf; --accent-fg:#ffffff;
+  --s1:#1b8a7a; --s2:#2f5fd0; --s3:#d98a0b; --s4:#c8467a; --s5:#7a6ad8; --s6:#6b7c8c; --s7:#0e8fb0; --s8:#8a5a2b;
+  --warn-bg:#fff4dc; --warn-fg:#6b4a00; --err-bg:#fde8e8; --err-fg:#8a1c1c;
+  --font:'IBM Plex Sans Thai','Noto Sans Thai',system-ui,-apple-system,'Segoe UI',sans-serif;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0f151b; --surface:#172029; --fg:#e6ecf2; --muted:#9aa8b6; --line:#2a3541; --soft:#1f2a35;
+  --accent:#6ea3ff; --accent-fg:#0b1220;
+  --s1:#3cc4b0; --s2:#6f93ff; --s3:#f0a933; --s4:#ee77a5; --s5:#a597f5; --s6:#9aabbb; --s7:#4fc3e6; --s8:#d29a63;
+  --warn-bg:#3a2e10; --warn-fg:#f3d58a; --err-bg:#3d1b1b; --err-fg:#f5b5b5; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0f151b; --surface:#172029; --fg:#e6ecf2; --muted:#9aa8b6; --line:#2a3541; --soft:#1f2a35;
+  --accent:#6ea3ff; --accent-fg:#0b1220;
+  --s1:#3cc4b0; --s2:#6f93ff; --s3:#f0a933; --s4:#ee77a5; --s5:#a597f5; --s6:#9aabbb; --s7:#4fc3e6; --s8:#d29a63;
+  --warn-bg:#3a2e10; --warn-fg:#f3d58a; --err-bg:#3d1b1b; --err-fg:#f5b5b5; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--font);font-size:14px;line-height:1.5}
+.wrap{max-width:1240px;margin:0 auto;padding-block:20px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:16px}
+h1{font-size:22px;margin:0;font-weight:700;letter-spacing:-.01em}
+h2{font-size:15px;margin:0;font-weight:600}
+.top{display:flex;flex-wrap:wrap;gap:12px 16px;align-items:center;justify-content:space-between}
+.top .src{color:var(--muted);font-size:13px;min-width:0}
+.btn{font:inherit;font-weight:600;border:1px solid var(--line);background:var(--surface);color:var(--fg);padding:8px 14px;border-radius:8px;cursor:pointer}
+.btn:hover{border-color:var(--accent)}
+.btn.primary{background:var(--accent);color:var(--accent-fg);border-color:var(--accent)}
+.btn.small{padding:4px 10px;font-size:12.5px;font-weight:500}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.drop{border:1.5px dashed var(--line);border-radius:10px;padding:12px 16px;display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;background:var(--surface)}
+.drop.over{border-color:var(--accent);background:var(--soft)}
+.drop .hint{color:var(--muted);font-size:13px;flex:1 1 260px;min-width:0}
+.badge{display:inline-block;font-size:12px;font-weight:600;padding:2px 8px;border-radius:99px;background:var(--warn-bg);color:var(--warn-fg)}
+.msg{padding:8px 12px;border-radius:8px;font-size:13px}
+.msg.err{background:var(--err-bg);color:var(--err-fg)}
+.msg.info{background:var(--soft);color:var(--fg)}
+.filters{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+.field{display:flex;flex-direction:column;gap:3px;min-width:0}
+.field label{font-size:11.5px;color:var(--muted);font-weight:600;letter-spacing:.03em}
+select,input[type=search]{font:inherit;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:7px;padding:6px 8px;min-width:110px;max-width:100%}
+input[type=search]{min-width:180px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font:inherit;font-size:12.5px;font-weight:600;border:1px solid var(--line);background:var(--bg);color:var(--muted);padding:5px 10px;border-radius:99px;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+.chip i{width:9px;height:9px;border-radius:50%;background:var(--c);display:inline-block}
+.chip[aria-pressed=true]{color:var(--fg);border-color:var(--c);background:var(--surface)}
+.chip[aria-pressed=false] i{opacity:.35}
+.check{display:flex;gap:6px;align-items:center;font-size:13px;padding-bottom:6px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.kpi{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:12px 14px;min-width:0}
+.kpi .l{font-size:12px;color:var(--muted);font-weight:600;display:flex;gap:6px;align-items:center}
+.kpi .l i{width:9px;height:9px;border-radius:50%;background:var(--c);display:inline-block;flex:none}
+.kpi .v{font-size:28px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.2}
+.kpi .s{font-size:12px;color:var(--muted)}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px;min-width:0;display:flex;flex-direction:column;gap:10px}
+.card .hd{display:flex;flex-wrap:wrap;gap:8px 12px;justify-content:space-between;align-items:center}
+.plot{position:relative;height:320px;min-width:0}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px}
+.rank{display:flex;flex-direction:column;gap:7px}
+.rank.tall{max-height:380px;overflow-y:auto;padding-right:6px}
+.rank .r{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;align-items:center;font-size:13px}
+.rank .r .n{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rank .r .c{font-variant-numeric:tabular-nums;font-weight:600}
+.rank .r .b{grid-column:1/-1;height:5px;border-radius:3px;background:var(--soft);overflow:hidden}
+.rank .r .b span{display:block;height:100%;background:var(--accent)}
+.scroll{overflow-x:auto;max-width:100%}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th,td{padding:6px 10px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:12px;color:var(--muted);font-weight:600;white-space:nowrap;background:var(--surface)}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+tfoot td{font-weight:700;border-top:2px solid var(--line)}
+th.sort{cursor:pointer;user-select:none}
+th.sort:hover{color:var(--fg)}
+tr.row{cursor:pointer}
+tr.row:hover td{background:var(--soft)}
+tr.det td{background:var(--soft);white-space:pre-wrap;word-break:break-word}
+.det .kv{display:flex;flex-wrap:wrap;gap:6px 18px;margin-bottom:8px;font-size:13px}
+.det .kv b{color:var(--muted);font-weight:600;margin-right:4px}
+.pill{display:inline-block;font-size:11.5px;font-weight:600;padding:1px 8px;border-radius:99px;border:1px solid var(--c);color:var(--c);white-space:nowrap}
+.pager{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;font-size:13px;color:var(--muted)}
+.pager .btns{display:flex;gap:6px}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(20px + env(safe-area-inset-bottom,0px));background:var(--fg);color:var(--bg);padding:8px 14px;border-radius:8px;font-size:13px;z-index:20}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:16px}
+@media (max-width:420px){.two{grid-template-columns:minmax(0,1fr)}.plot{height:280px}}
+.ms{position:relative;min-width:130px}
+.ms summary{list-style:none;cursor:pointer;font:inherit;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:7px;padding:6px 26px 6px 8px;position:relative;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:220px}
+.ms summary::-webkit-details-marker{display:none}
+.ms summary::after{content:"▾";position:absolute;right:8px;color:var(--muted)}
+.ms .pop{position:absolute;z-index:15;top:calc(100% + 4px);left:0;min-width:100%;width:max-content;max-width:min(320px,86vw);max-height:260px;overflow:auto;background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:6px;box-shadow:0 6px 20px rgba(0,0,0,.18);display:flex;flex-direction:column;gap:2px}
+.ms .pop label{display:flex;gap:8px;align-items:center;padding:4px 6px;border-radius:5px;cursor:pointer;font-size:13px;color:var(--fg);letter-spacing:0;font-weight:400}
+.ms .pop label:hover{background:var(--soft)}
+.ms .pop .btn{margin-bottom:4px;align-self:flex-start}
+.note{font-size:12.5px;color:var(--muted)}
+</style>
+
+<div class="wrap">
+  <div class="top">
+    <div style="min-width:0">
+      <h1>Onsite Dashboard</h1>
+      <div class="src" id="src"></div>
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <button class="btn" id="demoBtn">ดูข้อมูลตัวอย่าง</button>
+      <button class="btn primary" id="pickBtn">อิมพอทไฟล์ Excel</button>
+    </div>
+  </div>
+
+  <div class="drop" id="drop">
+    <span class="hint">ลากไฟล์ .xlsx มาวางตรงนี้ หรือกดปุ่มอิมพอท ระบบอ่านจากหัวคอลัมน์ DTrain, Status, CusNameT, Support1-5, Division, Location และนับให้เองทั้งหมด ข้อมูลอยู่ในเบราว์เซอร์ของคุณเท่านั้น ไม่ถูกส่งไปที่อื่น</span>
+    <input type="file" id="file" accept=".xlsx,.xls,.csv" hidden>
+  </div>
+  <div id="msg"></div>
+
+  <div class="filters" id="filters">
+    <div class="field"><label for="fYear">ปี</label><select id="fYear"></select></div>
+    <div class="field"><label for="fMonth">เดือน</label><select id="fMonth"></select></div>
+    <div class="field"><label>สถานะ</label><div class="chips" id="fStatus"></div></div>
+    <div class="field"><label>ทีม (Division)</label><div class="ms" id="fDiv"></div></div>
+    <div class="field"><label>ผู้ปฏิบัติงาน</label><div class="ms" id="fSup"></div></div>
+    <div class="field"><label>จังหวัด</label><div class="ms" id="fLoc"></div></div>
+    <div class="field" style="flex:1 1 180px"><label for="fQ">ค้นหา</label><input type="search" id="fQ" placeholder="ลูกค้า เลขที่งาน รายละเอียด"></div>
+    <label class="check" id="cancelWrap"><input type="checkbox" id="fCancel" checked> ไม่รวมงานที่ยกเลิก</label>
+  </div>
+
+  <div class="kpis" id="kpis"></div>
+
+  <div class="card">
+    <div class="hd"><h2 id="monthlyTitle"></h2><span class="note">ตัวเลขบนแท่งคือยอดรวมของเดือน</span></div>
+    <div class="plot"><canvas id="cMonthly"></canvas></div>
+  </div>
+
+  <div class="card">
+    <div class="hd">
+      <h2 id="cmpHd">เปรียบเทียบรายปี</h2>
+      <div style="display:flex;flex-wrap:wrap;gap:8px 14px">
+        <div class="field" style="flex-direction:row;align-items:center;gap:8px"><label for="cmpBy">เปรียบเทียบตาม</label><select id="cmpBy"><option value="year">ปี</option><option value="status">สถานะ</option><option value="div">ทีม (Division)</option><option value="sup">ผู้ปฏิบัติงาน</option><option value="loc">จังหวัด</option></select></div>
+      </div>
+    </div>
+    <div class="plot"><canvas id="cYears"></canvas></div>
+  </div>
+
+  <div class="cols" id="ranks"></div>
+
+  <div class="two">
+    <div class="card">
+      <div class="hd"><h2 id="sumTitle"></h2><button class="btn small" id="copySum">คัดลอกตาราง</button></div>
+      <div class="scroll"><table id="sumTable"></table></div>
+    </div>
+    <div class="card">
+      <div class="hd"><h2 id="cmpTitle"></h2><button class="btn small" id="copyCmp">คัดลอกตาราง</button></div>
+      <div class="scroll"><table id="cmpTable"></table></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="hd"><h2 id="rawTitle">รายการงาน</h2><span class="note">กดที่แถวเพื่อดูรายละเอียดและข้อมูลติดต่อที่แยกให้</span></div>
+    <div class="scroll"><table id="raw"></table></div>
+    <div class="pager"><span id="pgInfo"></span><div class="btns"><button class="btn small" id="prev">ก่อนหน้า</button><button class="btn small" id="next">ถัดไป</button></div></div>
+  </div>
+</div>
+<div class="toast" id="toast" hidden></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script>
+(function(){
+'use strict';
+var MONTHS=['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'];
+var PREF=['ONSITE-FREE','ONSITE-CHARGE','ONSITE-MA','SALES'];
+var $=function(id){return document.getElementById(id)};
+var esc=function(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})};
+var S={rows:[],src:'',demo:false,f:{year:'',month:'',statuses:null,div:'',sup:'',loc:'',q:'',cancel:true},sort:{k:'date',d:-1},page:0,open:null,cmp:'all',cmpBy:'year',expand:{}};
+var charts={};
+var PAGE=25;
+
+/* ---------- parsing ---------- */
+function parseDetail(t){
+  t=String(t||'');
+  var email=(t.match(/[\w.+-]+@[\w-]+(?:\.[\w-]+)+/)||[])[0]||'';
+  var map=(t.match(/https?:\/\/(?:maps\.app\.goo\.gl|goo\.gl\/maps|www\.google\.com\/maps|maps\.google\.com)\S*/)||[])[0]||'';
+  var nm=t.match(/(?:Name|ชื่อ|ติดต่อ)\s*=\s*([^\n=]+?)(?=\s+(?:Tel|E-?mail|Location|Sale)|\n|$)/i);
+  var tel=(t.match(/0\d{1,2}[-\s]?\d{3}[-\s]?\d{3,4}/)||[])[0]||'';
+  var sale=t.match(/Sale(?:\s*ผู้ขาย)?\s*=\s*([^\n]+)/i);
+  return {name:nm?nm[1].trim():'',tel:tel,email:email,map:map,sale:sale?sale[1].trim():'',
+    bill:/มีบิล/.test(t),paid:/จ่ายเงินแล้ว|จ่ายเงินเเล้ว/.test(t)};
+}
+function toYMD(v){
+  if(v==null||v==='')return null;
+  if(typeof v==='number'){var o=XLSX.SSF.parse_date_code(v);return o?{y:o.y,m:o.m,d:o.d}:null}
+  if(v instanceof Date&&!isNaN(v))return {y:v.getFullYear(),m:v.getMonth()+1,d:v.getDate()};
+  var s=String(v).trim(),m=s.match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{4})/);
+  if(m){var y=+m[3];if(y>2400)y-=543;return {y:y,m:+m[2],d:+m[1]}}
+  m=s.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if(m){var y2=+m[1];if(y2>2400)y2-=543;return {y:y2,m:+m[2],d:+m[3]}}
+  return null;
+}
+function buildRows(aoa){
+  var hi=-1,i;
+  for(i=0;i<Math.min(aoa.length,15);i++){
+    var low=(aoa[i]||[]).map(function(c){return String(c==null?'':c).trim().toLowerCase()});
+    if(low.indexOf('dtrain')>=0||(low.indexOf('status')>=0&&low.indexOf('cusnamet')>=0)){hi=i;break}
+  }
+  if(hi<0)return null;
+  var head=aoa[hi].map(function(c){return String(c==null?'':c).trim().toLowerCase()});
+  var ix=function(n){return head.indexOf(n.toLowerCase())};
+  var cD=ix('dtrain'),cC=ix('cusnamet'),cSw=ix('software'),cSt=ix('status'),cRef=ix('refno'),cDet=ix('detailtrain'),cCar=ix('car'),cDiv=ix('division'),cLoc=ix('location'),cCan=ix('cancelmemo');
+  var cSup=[];head.forEach(function(h,j){if(/^support\d*$/.test(h))cSup.push(j)});
+  var rows=[],skipped=0;
+  for(i=hi+1;i<aoa.length;i++){
+    var r=aoa[i];if(!r||!r.some(function(c){return c!=null&&c!==''}))continue;
+    var d=cD>=0?toYMD(r[cD]):null;
+    if(!d){skipped++;continue}
+    var det=cDet>=0&&r[cDet]!=null?String(r[cDet]):'';
+    var sups=cSup.map(function(j){return r[j]==null?'':String(r[j]).trim()}).filter(Boolean);
+    rows.push({y:d.y,m:d.m,d:d.d,key:d.y*10000+d.m*100+d.d,
+      status:cSt>=0&&r[cSt]?String(r[cSt]).trim():'(ไม่ระบุ)',
+      cust:cC>=0&&r[cC]?String(r[cC]).trim():'(ไม่ระบุ)',
+      sw:cSw>=0&&r[cSw]?String(r[cSw]).trim():'',
+      ref:cRef>=0&&r[cRef]?String(r[cRef]).trim():'',
+      detail:det,car:cCar>=0&&r[cCar]?String(r[cCar]):'',
+      div:cDiv>=0&&r[cDiv]?String(r[cDiv]).trim():'(ไม่ระบุ)',
+      sups:sups,loc:cLoc>=0&&r[cLoc]?String(r[cLoc]).trim():'(ไม่ระบุ)',
+      cancel:cCan>=0&&r[cCan]?String(r[cCan]).trim():'',
+      c:parseDetail(det)});
+  }
+  return {rows:rows,skipped:skipped};
+}
+function readFile(file){
+  var fr=new FileReader();
+  fr.onerror=function(){showMsg('อ่านไฟล์ไม่ได้ ลองบันทึกเป็น .xlsx แล้วอิมพอทใหม่','err')};
+  fr.onload=function(e){
+    try{
+      var wb=XLSX.read(new Uint8Array(e.target.result),{type:'array'});
+      var res=null,sheet='';
+      for(var k=0;k<wb.SheetNames.length&&!res;k++){
+        var aoa=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[k]],{header:1,raw:true,defval:null});
+        var b=buildRows(aoa);if(b){res=b;sheet=wb.SheetNames[k]}
+      }
+      if(!res){showMsg('ไม่พบหัวคอลัมน์ DTrain และ Status ในไฟล์นี้ ตรวจสอบว่าแถวหัวตารางอยู่ใน 15 แถวแรก','err');return}
+      if(!res.rows.length){showMsg('พบหัวตารางแต่ไม่มีแถวที่อ่านวันที่ได้','err');return}
+      setData(res.rows,file.name+' (ชีต '+sheet+')',false);
+      showMsg('อ่านได้ '+res.rows.length.toLocaleString()+' งาน'+(res.skipped?' ข้าม '+res.skipped+' แถวที่ไม่มีวันที่':''),'info');
+    }catch(err){showMsg('อ่านไฟล์ไม่สำเร็จ: '+esc(err.message),'err')}
+  };
+  fr.readAsArrayBuffer(file);
+}
+function showMsg(t,k){$('msg').innerHTML=t?'<div class="msg '+k+'">'+t+'</div>':''}
+
+/* ---------- demo data (synthetic) ---------- */
+function demoRows(){
+  var a=20261201;
+  var rnd=function(){a|=0;a=a+0x6D2B79F5|0;var t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+  var names=['สมชาย','วิชัย','ธนา','นภา','กิตติ','อรุณ','ประเสริฐ','มานะ','พรชัย','ศิริ'];
+  var provs=['กรุงเทพมหานคร','กรุงเทพมหานคร','กรุงเทพมหานคร','นนทบุรี','ปทุมธานี','สมุทรปราการ','ชลบุรี','ระยอง','สมุทรสาคร'];
+  var sts=[['ONSITE-FREE',.3],['ONSITE-CHARGE',.38],['ONSITE-MA',.22],['SALES',.10]];
+  var rows=[],y,m,n,i;
+  for(y=2023;y<=2026;y++){for(m=1;m<=(y===2026?11:12);m++){
+    n=Math.round(34+rnd()*28+(y-2023)*2);
+    for(i=0;i<n;i++){
+      var u=rnd(),st=sts[0][0],acc=0;
+      for(var q=0;q<sts.length;q++){acc+=sts[q][1];if(u<=acc){st=sts[q][0];break}}
+      var day=1+Math.floor(rnd()*28),ns=1+Math.floor(rnd()*3),sp=[];
+      for(var z=0;z<ns;z++){var p=names[Math.floor(rnd()*names.length)];if(sp.indexOf(p)<0)sp.push(p)}
+      var c=1+Math.floor(rnd()*36),cn='บริษัท ตัวอย่าง '+(c<10?'0':'')+c+' จำกัด';
+      var det='// Confirm = '+st+' //\nName = คุณ ตัวอย่าง\nTel. = 02-000-0000\nE-mail = sample@example.com\nLocation = '+provs[Math.floor(rnd()*provs.length)];
+      rows.push({y:y,m:m,d:day,key:y*10000+m*100+day,status:st,cust:cn,sw:rnd()<.6?'Hardware':'',
+        ref:'DEMO-'+y%100+(m<10?'0':'')+m+String(1000+rows.length).slice(1),detail:det,car:'',
+        div:rnd()<.6?'TS(4)':'TA(3)',sups:sp,loc:provs[Math.floor(rnd()*provs.length)],cancel:'',c:parseDetail(det)});
+    }}}
+  return rows;
+}
+
+/* ---------- state + filters ---------- */
+function statusList(){
+  var seen={},out=[];
+  S.rows.forEach(function(r){seen[r.status]=1});
+  PREF.forEach(function(p){if(seen[p]){out.push(p);delete seen[p]}});
+  return out.concat(Object.keys(seen).sort());
+}
+function colorOf(st){
+  var i=statusList().indexOf(st);return 'var(--s'+((i%8)+1)+')';
+}
+function cv(name){return getComputedStyle(document.documentElement).getPropertyValue(name).trim()}
+function colorVal(st){var i=statusList().indexOf(st);return cv('--s'+((i%8)+1))}
+function filt(skip){
+  skip=skip||[];var f=S.f,q=f.q.trim().toLowerCase();
+  return S.rows.filter(function(r){
+    if(f.cancel&&r.cancel)return false;
+    if(skip.indexOf('year')<0&&f.year&&r.y!==+f.year)return false;
+    if(skip.indexOf('month')<0&&f.month&&r.m!==+f.month)return false;
+    if(skip.indexOf('status')<0&&f.statuses&&!f.statuses[r.status])return false;
+    if(f.div&&!f.div[r.div])return false;
+    if(f.sup&&!r.sups.some(function(x){return f.sup[x]}))return false;
+    if(f.loc&&!f.loc[r.loc])return false;
+    if(q&&(r.cust+' '+r.ref+' '+r.detail+' '+r.sw).toLowerCase().indexOf(q)<0)return false;
+    return true;
+  });
+}
+function uniq(fn){var o={};S.rows.forEach(function(r){[].concat(fn(r)).forEach(function(v){if(v)o[v]=1})});return Object.keys(o).sort(function(a,b){return a.localeCompare(b,'th')})}
+function opts(el,list,all,sel){el.innerHTML='<option value="">'+all+'</option>'+list.map(function(v){return '<option'+(String(v.v!=null?v.v:v)===String(sel)?' selected':'')+' value="'+esc(v.v!=null?v.v:v)+'">'+esc(v.t!=null?v.t:v)+'</option>'}).join('')}
+
+function setData(rows,src,demo){
+  S.rows=rows;S.src=src;S.demo=demo;S.page=0;S.open=null;S.cmp='all';S.cmpBy='year';$('cmpBy').value='year';
+  var ys=uniq(function(r){return String(r.y)}).sort(function(a,b){return b-a});
+  S.f={year:demo?'2026':ys[0],month:'',statuses:null,div:null,sup:null,loc:null,q:'',cancel:true};
+  if(ys.indexOf(S.f.year)<0)S.f.year=ys[0];
+  buildFilters();render();
+}
+function buildFilters(){
+  var ys=uniq(function(r){return String(r.y)}).sort(function(a,b){return b-a});
+  opts($('fYear'),ys,'ทุกปี',S.f.year);
+  opts($('fMonth'),MONTHS.map(function(t,i){return {v:i+1,t:t}}),'ทุกเดือน',S.f.month);
+  msBuild('div','fDiv',uniq(function(r){return r.div}));
+  msBuild('sup','fSup',uniq(function(r){return r.sups}));
+  msBuild('loc','fLoc',uniq(function(r){return r.loc}));
+  $('fQ').value='';
+  $('cancelWrap').hidden=!S.rows.some(function(r){return r.cancel});
+  $('fCancel').checked=true;
+  drawChips();
+}
+function msBuild(key,id,list){
+  $(id).innerHTML='<details><summary></summary><div class="pop"><button type="button" class="btn small" data-clear="1">ล้างที่เลือก</button>'+list.map(function(v){return '<label><input type="checkbox" value="'+esc(v)+'"> '+esc(v)+'</label>'}).join('')+'</div></details>';
+  msLabel(key,id);
+}
+function msLabel(key,id){
+  var sel=S.f[key]?Object.keys(S.f[key]).filter(function(k){return S.f[key][k]}):[];
+  $(id).querySelector('summary').textContent=sel.length===0?'ทั้งหมด':sel.length===1?sel[0]:'เลือก '+sel.length+' รายการ';
+}
+function drawChips(){
+  $('fStatus').innerHTML=statusList().map(function(s){
+    var on=!S.f.statuses||S.f.statuses[s];
+    return '<button class="chip" style="--c:'+colorOf(s)+'" aria-pressed="'+(on?'true':'false')+'" data-s="'+esc(s)+'"><i></i>'+esc(s)+'</button>';
+  }).join('');
+}
+
+/* ---------- render ---------- */
+function render(){
+  $('src').innerHTML=(S.demo?'<span class="badge">ข้อมูลตัวอย่าง สร้างขึ้นเอง ไม่ใช่ข้อมูลจริง</span> ':'')+esc(S.src)+' · '+S.rows.length.toLocaleString()+' งาน';
+  var rows=filt();
+  kpis(rows);monthly();years();ranks(rows);summary();compareTable();raw(rows);
+}
+function kpis(rows){
+  var sts=statusList(),cnt={},cust={},t=rows.length;
+  rows.forEach(function(r){cnt[r.status]=(cnt[r.status]||0)+1;cust[r.cust]=1});
+  var months={};rows.forEach(function(r){months[r.y*100+r.m]=1});
+  var nm=Object.keys(months).length;
+  var h='<div class="kpi"><div class="l">งานทั้งหมด</div><div class="v">'+t.toLocaleString()+'</div><div class="s">เฉลี่ย '+(nm?(t/nm).toFixed(1):'0')+' งานต่อเดือน</div></div>';
+  sts.forEach(function(s){
+    if(S.f.statuses&&!S.f.statuses[s])return;
+    var c=cnt[s]||0;
+    h+='<div class="kpi"><div class="l"><i style="--c:'+colorOf(s)+'"></i>'+esc(s)+'</div><div class="v">'+c.toLocaleString()+'</div><div class="s">'+(t?(c/t*100).toFixed(0):0)+'% ของงานที่เลือก</div></div>';
+  });
+  h+='<div class="kpi"><div class="l">ลูกค้า</div><div class="v">'+Object.keys(cust).length.toLocaleString()+'</div><div class="s">รายชื่อไม่ซ้ำ</div></div>';
+  $('kpis').innerHTML=h;
+}
+var totalsPlugin={id:'totals',afterDatasetsDraw:function(ch){
+  var ctx=ch.ctx,y=ch.scales.y;ctx.save();ctx.fillStyle=cv('--fg');ctx.font='600 11px '+cv('--font');ctx.textAlign='center';
+  ch.data.labels.forEach(function(_,i){
+    var t=0;ch.data.datasets.forEach(function(d,di){if(ch.isDatasetVisible(di))t+=d.data[i]||0});
+    var el=ch.getDatasetMeta(0).data[i];
+    if(t>0&&el)ctx.fillText(t,el.x,y.getPixelForValue(t)-6);
+  });ctx.restore()}};
+function baseOpts(){
+  var tick=cv('--muted'),grid=cv('--line');
+  return {responsive:true,maintainAspectRatio:false,animation:false,
+    plugins:{legend:{position:'bottom',labels:{color:cv('--fg'),boxWidth:12,boxHeight:12,font:{family:cv('--font')}}}},
+    scales:{x:{ticks:{color:tick,font:{family:cv('--font')}},grid:{display:false},border:{color:grid}},
+            y:{beginAtZero:true,ticks:{color:tick,precision:0},grid:{color:grid},border:{display:false}}}};
+}
+function monthly(){
+  var rows=filt(['month']),sts=statusList().filter(function(s){return !S.f.statuses||S.f.statuses[s]});
+  var ds=sts.map(function(s){
+    var d=[];for(var m=1;m<=12;m++)d.push(rows.filter(function(r){return r.m===m&&r.status===s}).length);
+    return {label:s,data:d,backgroundColor:colorVal(s),borderRadius:2,stack:'a'};
+  });
+  $('monthlyTitle').textContent='งานรายเดือน '+(S.f.year?'ปี '+S.f.year:'(รวมทุกปี)');
+  if(charts.m)charts.m.destroy();
+  var o=baseOpts();o.scales.x.stacked=true;o.scales.y.stacked=true;o.layout={padding:{top:18}};
+  charts.m=new Chart($('cMonthly'),{type:'bar',data:{labels:MONTHS,datasets:ds},options:o,plugins:[totalsPlugin]});
+}
+var BYNAME={year:'ปี',status:'สถานะ',div:'ทีม',sup:'ผู้ปฏิบัติงาน',loc:'จังหวัด'};
+function cmpData(){
+  var by=S.cmpBy,series=[],rows,i;
+  var pal=function(i){return cv('--s'+((i%8)+1))};
+  if(by==='year'){
+    rows=filt(['year','month']);
+    var ys=uniq(function(r){return String(r.y)}).sort(),n=ys.length;
+    ys.forEach(function(y,i){
+      var col=i===n-1?cv('--accent'):'color-mix(in srgb, '+cv('--muted')+' '+Math.round(35+(n<=1?1:i/(n-1))*45)+'%, '+cv('--surface')+')';
+      series.push({label:y,color:col,match:function(r){return r.y===+y}});
+    });
+    return {rows:rows,series:series};
+  }
+  if(by==='status'){
+    rows=filt(['month','status']);
+    statusList().filter(function(s){return !S.f.statuses||S.f.statuses[s]}).forEach(function(st){series.push({label:st,color:colorVal(st),match:function(r){return r.status===st}})});
+    return {rows:rows,series:series};
+  }
+  rows=filt(['month']);
+  var sel=S.f[by]?Object.keys(S.f[by]).filter(function(k){return S.f[by][k]}):null;
+  var keys=sel&&sel.length?sel:tally(rows,function(r){return by==='sup'?r.sups:r[by]}).slice(0,6).map(function(p){return p[0]});
+  keys.forEach(function(k,i){series.push({label:k,color:pal(i),match:function(r){return by==='sup'?r.sups.indexOf(k)>=0:r[by]===k}})});
+  return {rows:rows,series:series};
+}
+function years(){
+  var d=cmpData();
+  $('cmpHd').textContent='เปรียบเทียบตาม'+BYNAME[S.cmpBy]+(S.cmpBy!=='year'&&S.f.year?' ปี '+S.f.year:'');
+  var ds=d.series.map(function(sr){
+    var arr=[];for(var k=1;k<=12;k++)arr.push(d.rows.filter(function(r){return r.m===k&&sr.match(r)}).length);
+    return {label:sr.label,data:arr,backgroundColor:sr.color,borderRadius:2};
+  });
+  if(charts.y)charts.y.destroy();
+  charts.y=new Chart($('cYears'),{type:'bar',data:{labels:MONTHS,datasets:ds},options:baseOpts()});
+}
+function rankCard(key,title,pairs){
+  var open=!!S.expand[key],top=open?pairs:pairs.slice(0,8),mx=pairs.length?pairs[0][1]:1;
+  var more=pairs.length>8?'<button type="button" class="btn small" data-k="'+key+'">'+(open?'แสดงน้อยลง':'ดูทั้งหมด ('+pairs.length+')')+'</button>':'';
+  return '<div class="card"><div class="hd"><h2>'+title+'</h2>'+more+'</div><div class="rank'+(open?' tall':'')+'">'+(top.length?top.map(function(p){
+    return '<div class="r"><span class="n" title="'+esc(p[0])+'">'+esc(p[0])+'</span><span class="c">'+p[1].toLocaleString()+'</span><span class="b"><span style="width:'+(p[1]/mx*100)+'%"></span></span></div>';
+  }).join(''):'<span class="note">ไม่มีข้อมูล</span>')+'</div></div>';
+}
+function tally(rows,fn){
+  var o={};rows.forEach(function(r){[].concat(fn(r)).forEach(function(v){if(v)o[v]=(o[v]||0)+1})});
+  return Object.keys(o).map(function(k){return [k,o[k]]}).sort(function(a,b){return b[1]-a[1]});
+}
+function ranks(rows){
+  $('ranks').innerHTML=rankCard('sup','ผู้ปฏิบัติงาน (Support1-5)',tally(rows,function(r){return r.sups}))
+    +rankCard('div','ทีม (Division)',tally(rows,function(r){return r.div}))
+    +rankCard('loc','จังหวัด',tally(rows,function(r){return r.loc}))
+    +rankCard('cust','ลูกค้าที่มีงานมากสุด',tally(rows,function(r){return r.cust}));
+}
+function summary(){
+  var rows=filt(['month']),sts=statusList().filter(function(s){return !S.f.statuses||S.f.statuses[s]});
+  $('sumTitle').textContent='สรุปรายเดือน '+(S.f.year?'ปี '+S.f.year:'(รวมทุกปี)');
+  var tot={},grand=0,h='<thead><tr><th>เดือน</th>'+sts.map(function(s){return '<th class="num">'+esc(s)+'</th>'}).join('')+'<th class="num">รวม</th></tr></thead><tbody>';
+  for(var m=1;m<=12;m++){
+    var line='',rt=0;
+    sts.forEach(function(s){var c=rows.filter(function(r){return r.m===m&&r.status===s}).length;rt+=c;tot[s]=(tot[s]||0)+c;line+='<td class="num">'+(c||'')+'</td>'});
+    grand+=rt;h+='<tr><td>'+MONTHS[m-1]+'</td>'+line+'<td class="num"><b>'+(rt||'')+'</b></td></tr>';
+  }
+  h+='</tbody><tfoot><tr><td>รวม</td>'+sts.map(function(s){return '<td class="num">'+(tot[s]||0)+'</td>'}).join('')+'<td class="num">'+grand+'</td></tr></tfoot>';
+  $('sumTable').innerHTML=h;
+}
+function compareTable(){
+  var d=cmpData();
+  $('cmpTitle').textContent='เปรียบเทียบตาม'+BYNAME[S.cmpBy]+(S.cmpBy==='year'?(S.f.statuses?' ('+Object.keys(S.f.statuses).filter(function(k){return S.f.statuses[k]}).join(', ')+')':' (ทุกสถานะ)'):S.f.year?' ปี '+S.f.year:'');
+  var tot=d.series.map(function(){return 0});
+  var h='<thead><tr><th>เดือน</th>'+d.series.map(function(x){return '<th class="num">'+esc(x.label)+'</th>'}).join('')+'</tr></thead><tbody>';
+  for(var m=1;m<=12;m++){
+    h+='<tr><td>'+MONTHS[m-1]+'</td>'+d.series.map(function(x,i){var c=d.rows.filter(function(r){return r.m===m&&x.match(r)}).length;tot[i]+=c;return '<td class="num">'+(c||'')+'</td>'}).join('')+'</tr>';
+  }
+  h+='</tbody><tfoot><tr><td>รวม</td>'+tot.map(function(t){return '<td class="num">'+t+'</td>'}).join('')+'</tr></tfoot>';
+  $('cmpTable').innerHTML=h;
+}
+var COLS=[['date','วันที่'],['cust','ลูกค้า'],['status','สถานะ'],['sw','Software'],['ref','เลขที่งาน'],['div','ทีม'],['sups','ผู้ปฏิบัติงาน'],['loc','จังหวัด']];
+function sortVal(r,k){return k==='date'?r.key:k==='sups'?r.sups.join(', '):r[k]}
+function raw(rows){
+  var k=S.sort.k,d=S.sort.d;
+  rows=rows.slice().sort(function(a,b){var x=sortVal(a,k),y=sortVal(b,k);
+    return (typeof x==='number'?x-y:String(x).localeCompare(String(y),'th'))*d});
+  var pages=Math.max(1,Math.ceil(rows.length/PAGE));if(S.page>=pages)S.page=pages-1;
+  var from=S.page*PAGE,slice=rows.slice(from,from+PAGE);
+  $('rawTitle').textContent='รายการงาน ('+rows.length.toLocaleString()+')';
+  var h='<thead><tr>'+COLS.map(function(c){return '<th class="sort" data-k="'+c[0]+'">'+c[1]+(S.sort.k===c[0]?(S.sort.d>0?' ▲':' ▼'):'')+'</th>'}).join('')+'</tr></thead><tbody>';
+  slice.forEach(function(r,i){
+    var id=from+i,dt=r.d+' '+MONTHS[r.m-1]+' '+r.y;
+    h+='<tr class="row" data-i="'+id+'"><td style="white-space:nowrap">'+dt+'</td><td>'+esc(r.cust)+'</td><td><span class="pill" style="--c:'+colorOf(r.status)+'">'+esc(r.status)+'</span></td><td>'+esc(r.sw)+'</td><td>'+esc(r.ref)+'</td><td>'+esc(r.div)+'</td><td>'+esc(r.sups.join(', '))+'</td><td>'+esc(r.loc)+'</td></tr>';
+    if(S.open===id)h+='<tr class="det"><td colspan="8">'+detailHtml(r)+'</td></tr>';
+  });
+  h+=slice.length?'':'<tr><td colspan="8" class="note">ไม่พบงานตามตัวกรองที่เลือก</td></tr>';
+  $('raw').innerHTML=h+'</tbody>';
+  $('raw')._rows=rows;
+  $('pgInfo').textContent=rows.length?('แสดง '+(from+1)+'-'+(from+slice.length)+' จาก '+rows.length.toLocaleString()+' งาน'):'';
+  $('prev').disabled=S.page===0;$('next').disabled=S.page>=pages-1;
+}
+function detailHtml(r){
+  var c=r.c,kv=[['ผู้ติดต่อ',c.name],['โทร',c.tel],['อีเมล',c.email],['ผู้ขาย',c.sale],['ทะเบียนรถ',r.car],['เอกสาร',[c.bill?'มีบิล':'',c.paid?'ลูกค้าจ่ายแล้ว':''].filter(Boolean).join(', ')]]
+    .filter(function(p){return p[1]}).map(function(p){return '<span><b>'+p[0]+'</b>'+esc(p[1])+'</span>'});
+  if(c.map)kv.push('<span><b>แผนที่</b><a href="'+esc(c.map)+'" target="_blank" rel="noopener">เปิดลิงก์</a></span>');
+  if(r.cancel)kv.push('<span><b>ยกเลิก</b>'+esc(r.cancel)+'</span>');
+  return (kv.length?'<div class="kv">'+kv.join('')+'</div>':'')+esc(r.detail||'(ไม่มีรายละเอียด)');
+}
+
+/* ---------- events ---------- */
+function toast(t){var el=$('toast');el.textContent=t;el.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(function(){el.hidden=true},1800)}
+function copyTable(id){
+  var rows=[].slice.call($(id).querySelectorAll('tr')).map(function(tr){return [].slice.call(tr.children).map(function(c){return c.textContent}).join('\t')}).join('\n');
+  var done=function(){toast('คัดลอกแล้ว วางใน Excel ได้เลย')};
+  var fb=function(){var ta=document.createElement('textarea');ta.value=rows;document.body.appendChild(ta);ta.select();try{document.execCommand('copy');done()}catch(e){toast('คัดลอกไม่สำเร็จ')}ta.remove()};
+  try{navigator.clipboard.writeText(rows).then(done,fb)}catch(e){fb()}
+}
+function bind(){
+  $('pickBtn').onclick=function(){$('file').click()};
+  $('file').onchange=function(e){if(e.target.files[0])readFile(e.target.files[0]);e.target.value=''};
+  $('demoBtn').onclick=function(){showMsg('');setData(demoRows(),'ตัวอย่าง 2023-2026',true)};
+  var dz=$('drop');
+  ['dragenter','dragover'].forEach(function(n){dz.addEventListener(n,function(e){e.preventDefault();dz.classList.add('over')})});
+  ['dragleave','drop'].forEach(function(n){dz.addEventListener(n,function(e){e.preventDefault();dz.classList.remove('over')})});
+  dz.addEventListener('drop',function(e){var f=e.dataTransfer&&e.dataTransfer.files[0];if(f)readFile(f)});
+  var simple={fYear:'year',fMonth:'month'};
+  Object.keys(simple).forEach(function(id){$(id).onchange=function(){S.f[simple[id]]=this.value;S.page=0;S.open=null;render()}});
+  [['div','fDiv'],['sup','fSup'],['loc','fLoc']].forEach(function(p){
+    var el=$(p[1]);
+    el.addEventListener('change',function(e){
+      var cb=e.target;if(cb.type!=='checkbox')return;
+      var o={};[].forEach.call(el.querySelectorAll('input:checked'),function(c){o[c.value]=true});
+      S.f[p[0]]=Object.keys(o).length?o:null;msLabel(p[0],p[1]);S.page=0;S.open=null;render();
+    });
+    el.addEventListener('click',function(e){
+      if(!e.target.getAttribute('data-clear'))return;
+      [].forEach.call(el.querySelectorAll('input'),function(c){c.checked=false});
+      S.f[p[0]]=null;msLabel(p[0],p[1]);S.page=0;S.open=null;render();
+    });
+  });
+  document.addEventListener('click',function(e){[].forEach.call(document.querySelectorAll('.ms details[open]'),function(d){if(!d.contains(e.target))d.open=false})});
+  $('fQ').oninput=function(){S.f.q=this.value;S.page=0;S.open=null;render()};
+  $('fCancel').onchange=function(){S.f.cancel=this.checked;S.page=0;render()};
+  $('cmpBy').onchange=function(){S.cmpBy=this.value;years();compareTable()};
+  $('fStatus').onclick=function(e){
+    var b=e.target.closest('.chip');if(!b)return;var s=b.getAttribute('data-s'),all=statusList();
+    if(!S.f.statuses){S.f.statuses={};all.forEach(function(x){S.f.statuses[x]=true})}
+    S.f.statuses[s]=!S.f.statuses[s];
+    if(all.every(function(x){return S.f.statuses[x]}))S.f.statuses=null;
+    if(S.f.statuses&&!all.some(function(x){return S.f.statuses[x]})){S.f.statuses[s]=true}
+    S.page=0;drawChips();render();
+  };
+  $('raw').onclick=function(e){
+    var th=e.target.closest('th.sort');
+    if(th){var k=th.getAttribute('data-k');S.sort={k:k,d:S.sort.k===k?-S.sort.d:1};S.page=0;S.open=null;raw(filt());return}
+    var tr=e.target.closest('tr.row');
+    if(tr){var i=+tr.getAttribute('data-i');S.open=S.open===i?null:i;raw(filt())}
+  };
+  $('prev').onclick=function(){S.page--;S.open=null;raw(filt())};
+  $('next').onclick=function(){S.page++;S.open=null;raw(filt())};
+  $('ranks').onclick=function(e){var b=e.target.closest('button[data-k]');if(!b)return;var k=b.getAttribute('data-k');S.expand[k]=!S.expand[k];ranks(filt())};
+  $('copySum').onclick=function(){copyTable('sumTable')};
+  $('copyCmp').onclick=function(){copyTable('cmpTable')};
+  var rr=function(){if(S.rows.length){drawChips();render()}};
+  if(window.matchMedia)window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change',rr);
+  new MutationObserver(rr).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+}
+bind();
+setData(demoRows(),'ตัวอย่าง 2023-2026',true);
+})();
+</script>
+
+</body></html>
